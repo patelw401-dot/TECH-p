@@ -1,0 +1,36 @@
+name: TECH Debug APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-env
+        with:
+          install-deps: "false"
+          install-bun: "false"
+      - uses: ./.github/actions/setup-android-toolchain
+        id: android
+        with:
+          install-native-deps: "true"
+      - name: Build debug APK
+        working-directory: apps/android
+        env:
+          JAVA_HOME: ${{ steps.android.outputs.gradle-java-home }}
+        run: bash gradlew :app:assembleThirdPartyDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TECH-debug-APK
+          path: apps/android/app/build/outputs/apk/thirdParty/debug/*.apk
+          if-no-files-found: error
+      - name: Android unit tests
+        working-directory: apps/android
+        env:
+          JAVA_HOME: ${{ steps.android.outputs.gradle-java-home }}
+        run: bash gradlew :app:testThirdPartyDebugUnitTest --no-daemon
